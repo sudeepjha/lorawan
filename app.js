@@ -97,69 +97,40 @@ app.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
 
-const mqtt = require('mqtt');
-
-// 1. Connect to the Broker (e.g., TTN or a local Mosquitto broker)
-const client = mqtt.connect('mqtt://your-broker-address'); 
+// --- MQTT CONFIGURATION ---
+// This uses the Render Environment Variable if available, otherwise defaults to localhost
+const client = mqtt.connect(process.env.MQTT_URL || 'mqtt://localhost');
 
 client.on('connect', () => {
-    console.log("Connected to MQTT Broker");
-    // 2. Subscribe to your node's data topic
-    client.subscribe('v3/your-app-id/devices/+/up'); 
+    console.log("🚀 Connected to MQTT Broker via Ngrok!");
+    // Subscribe to all topics from Node 01
+    client.subscribe('node/01/#');
 });
 
-client.on('message', async (topic, message) => {
-    // 3. Convert the buffer to a JSON object
-    const payload = JSON.parse(message.toString());
-    
-    // 4. Extract your MQ135 and Soil values from the payload
-    // Note: The structure depends on how your Gateway/Network server formats it
-    const { air_quality, soil_moisture, node_id } = payload.uplink_message.decoded_payload;
-
-    console.log(`MQTT Data Received from ${node_id}: Air ${air_quality}, Soil ${soil_moisture}`);
-
-    // 5. Save to Supabase (Reuse your logic)
-    await supabase.from('nodes').insert([{ 
-        node_id: node_id, 
-        air_quality: air_quality, 
-        soil_moisture: soil_moisture,
-        owner_id: "fdd51d76-e7f1-4d61-9c17-bf4b3316f06e" 
-    }]);
-});
-//const mqtt = require('mqtt');
-// Connect to the broker (Change 'localhost' to your Pi's IP if not on the same machine)
-const mqttClient = mqtt.connect('mqtt://localhost'); 
-
-mqttClient.on('connect', () => {
-    console.log("Connected to Pi MQTT Broker");
-    // Subscribe to all sensor and alert data from Node 01
-    mqttClient.subscribe('node/01/#'); 
-});
-
-// We need an object to temporarily store incoming data fragments
+// Object to store individual sensor readings until the "set" is complete
 let currentData = {
     node_id: '01',
     air_quality: 0,
     soil_moisture: 0
 };
 
-mqttClient.on('message', async (topic, message) => {
+client.on('message', async (topic, message) => {
     const value = message.toString();
     console.log(`MQTT [${topic}] -> ${value}`);
 
-    // Update our local object based on which topic arrived
+    // Update the local object based on which topic arrived from gateway.py
     if (topic.includes('sensors/mq135/percent')) {
         currentData.air_quality = parseFloat(value);
     } 
     else if (topic.includes('sensors/soil/percent')) {
         currentData.soil_moisture = parseFloat(value);
         
-        // Once we get the soil data (usually the last in your script), 
-        // we save the complete "packet" to Supabase
+        // Once we receive the soil data, we save the full packet to Supabase
         await saveToDatabase(currentData);
     }
 });
 
+// Helper function to keep the code clean
 async function saveToDatabase(data) {
     const { error } = await supabase
         .from('nodes')
@@ -170,6 +141,6 @@ async function saveToDatabase(data) {
             owner_id: "fdd51d76-e7f1-4d61-9c17-bf4b3316f06e" 
         }]);
     
-    if (error) console.error("Supabase Save Error:", error.message);
-    else console.log("LoRa Packet Persisted to Cloud");
+    if (error) console.error("❌ Supabase Save Error:", error.message);
+    else console.log("✅ LoRa Packet Persisted to Cloud");
 }
