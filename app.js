@@ -99,6 +99,7 @@ app.listen(PORT, () => {
 
 // --- MQTT CONFIGURATION ---
 // This uses the Render Environment Variable if available, otherwise defaults to localhost
+const mqtt = require('mqtt');
 const client = mqtt.connect(process.env.MQTT_URL || 'mqtt://localhost');
 
 client.on('connect', () => {
