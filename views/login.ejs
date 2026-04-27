@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | LoRaWAN Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div style="max-width: 400px; margin: 50px auto; text-align: center; font-family: sans-serif;">
+        <h2>LoRaWAN Project Login</h2>
+        <form action="/login" method="POST">
+            <div style="margin-bottom: 10px;">
+                <input type="email" name="email" placeholder="Email" required style="width: 100%; padding: 8px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <input type="password" name="password" placeholder="Password" required style="width: 100%; padding: 8px;">
+            </div>
+            <button type="submit" style="width: 100%; padding: 10px; background: #3ecf8e; color: white; border: none; cursor: pointer;">
+                Login
+            </button>
+        </form>
+        <p>New user? <a href="/register">Create an account</a></p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>LoRa Analytics</title>
+    <link rel="stylesheet" href="/style.css">
+    <meta http-equiv="refresh" content="30">
+</head>
+<body>
+    <div style="width: 90%; max-width: 1100px;">
+        <header style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 30px;">
+            <h1 style="color: var(--primary); margin: 0;">LoRa Node <span style="color: white;">Analytics</span></h1>
+            <div style="text-align: right;">
+                <span style="color: #666; font-size: 0.9rem;">User:</span>
+                <strong style="color: white;"><%= user %></strong>
+                <br>
+                <a href="/logout" style="font-size: 0.8rem; color: #ff4d4d;">Disconnect</a>
+            </div>
+        </header>
+
+        <div class="history-section">
+            <h3 style="margin-bottom: 20px;">Live Network Logs</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Node ID</th>
+                        <th>Air Quality</th>
+                        <th>Soil Moisture</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (logs.length === 0) { %>
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #666;">Waiting for LoRa packets...</td>
+                        </tr>
+                    <% } else { %>
+                        <% logs.forEach(log => { %>
+                        <tr>
+                            <td style="color: var(--primary); font-family: monospace;">
+                                <%= new Date(log.created_at).toLocaleTimeString() %>
+                            </td>
+                            <td><strong><%= log.node_id %></strong></td>
+                            <td><%= log.air_quality %> <small style="color: #555;">PPM</small></td>
+                            <td><%= log.soil_moisture %> <small style="color: #555;">%</small></td>
+                        </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
