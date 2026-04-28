@@ -92,23 +92,34 @@ app.get('/logout', (req, res) => {
 });
 
 // 4. Start Server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
-});
-
 // --- MQTT CONFIGURATION ---
-// This uses the Render Environment Variable if available, otherwise defaults to localhost
 const mqtt = require('mqtt');
-const client = mqtt.connect(process.env.MQTT_URL || 'mqtt://localhost');
+
+const mqttOptions = {
+    host: 'e34b9dfa57cf4d49bab641befb106395.s1.eu.hivemq.cloud',
+    port: 8883,
+    protocol: 'mqtts',
+    username: process.env.MQTT_USERNAME,
+    password: process.env.MQTT_PASSWORD,
+    clientId: 'nodejs_gateway_' + Math.random().toString(16).slice(2)
+};
+
+const client = mqtt.connect(mqttOptions);
 
 client.on('connect', () => {
-    console.log("🚀 Connected to MQTT Broker via Ngrok!");
-    // Subscribe to all topics from Node 01
+    console.log("Connected to HiveMQ Cloud");
     client.subscribe('node/01/#');
 });
 
-// Object to store individual sensor readings until the "set" is complete
+client.on('error', (err) => {
+    console.error("MQTT Error:", err.message);
+});
+
+client.on('disconnect', () => {
+    console.warn("MQTT disconnected");
+});
+
+// accumulate data per packet
 let currentData = {
     node_id: '01',
     air_quality: 0,
@@ -119,29 +130,25 @@ client.on('message', async (topic, message) => {
     const value = message.toString();
     console.log(`MQTT [${topic}] -> ${value}`);
 
-    // Update the local object based on which topic arrived from gateway.py
     if (topic.includes('sensors/mq135/percent')) {
         currentData.air_quality = parseFloat(value);
-    } 
+    }
     else if (topic.includes('sensors/soil/percent')) {
         currentData.soil_moisture = parseFloat(value);
-        
-        // Once we receive the soil data, we save the full packet to Supabase
         await saveToDatabase(currentData);
     }
 });
 
-// Helper function to keep the code clean
 async function saveToDatabase(data) {
     const { error } = await supabase
         .from('nodes')
-        .insert([{ 
-            node_id: data.node_id, 
-            air_quality: data.air_quality, 
-            soil_moisture: data.soil_moisture, 
-            owner_id: "fdd51d76-e7f1-4d61-9c17-bf4b3316f06e" 
+        .insert([{
+            node_id:       data.node_id,
+            air_quality:   data.air_quality,
+            soil_moisture: data.soil_moisture,
+            owner_id:      "fdd51d76-e7f1-4d61-9c17-bf4b3316f06e"
         }]);
-    
-    if (error) console.error("❌ Supabase Save Error:", error.message);
-    else console.log("✅ LoRa Packet Persisted to Cloud");
+
+    if (error) console.error("Supabase Save Error:", error.message);
+    else console.log("LoRa Packet saved to Supabase");
 }
